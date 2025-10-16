@@ -1,0 +1,65 @@
+{
+  "name": "comet",
+  "version": "1.3.1",
+  "description": "Comet is a file explorer, made in node. Because windows file explorer sucks.",
+  "main": "main.js",
+  "homepage": "./",
+  "author": {
+    "name": "HJr"
+  },
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "7zip-bin": "^5.2.0"
+  },
+  "build": {
+    "appId": "com.comet.explorer",
+    "productName": "Comet File Explorer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "comet.ico",
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "index.html"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "comet.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "${productName}",
+      "installerIcon": "comet.ico",
+      "uninstallerIcon": "comet.ico",
+      "installerHeaderIcon": "comet.ico",
+      "menuCategory": false,
+      "allowElevation": true,
+      "perMachine": false,
+      "runAfterFinish": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/g0d0rs4tan101/Comet.git"
+  }
+}

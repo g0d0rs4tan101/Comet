@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>Comet</title>
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+      color: #ffffff;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+    ::-webkit-scrollbar-thumb { 
+      background: rgba(255, 255, 255, 0.2); 
+      border-radius: 4px; 
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+    #sidebar {
+      width: 240px;
+      background: rgba(26, 26, 46, 0.95);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 20px 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-section h2 {
+      font-size: 12px;
+      margin: 0 0 15px 20px;
+      color: #a0a0ff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+
+    #sidebar li {
+      padding: 12px 20px;
+      cursor: pointer;
+      border-radius: 0 12px 12px 0;
+      margin: 2px 0;
+      transition: all 0.3s ease;
+      font-size: 14px;
+      color: #e0e0ff;
+    }
+
+    #sidebar li:hover {
+      background: linear-gradient(90deg, rgba(160, 160, 255, 0.2), rgba(100, 100, 255, 0.1));
+      color: #ffffff;
+      padding-left: 28px;
+      border-left: 3px solid #a0a0ff;
+    }
+
+    #main {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 15px;
+    }
+
+    #navigation {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(40, 40, 70, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #a0a0ff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      font-size: 16px;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(160, 160, 255, 0.2);
+      border-color: #a0a0ff;
+      color: #ffffff;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    #app-title {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(45deg, #a0a0ff, #66fcf1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0;
+    }
+
+    #current-path {
+      font-size: 13px;
+      color: #b0b0ff;
+      word-break: break-all;
+      max-width: 60%;
+      font-family: 'Courier New', monospace;
+    }
+
+    #actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      background: linear-gradient(145deg, rgba(26, 26, 46, 0.8), rgba(40, 40, 70, 0.8));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    button:hover {
+      background: linear-gradient(145deg, rgba(40, 40, 70, 0.9), rgba(60, 60, 100, 0.9));
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(160, 160, 255, 0.2);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #file-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      flex: 1;
+      display: grid;
+      gap: 12px;
+    }
+
+    #file-list li {
+      padding: 15px 20px;
+      background: rgba(26, 26, 46, 0.6);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      position: relative;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #file-list li:hover {
+      background: rgba(40, 40, 70, 0.8);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateX(4px);
+    }
+
+    #file-list li.selected {
+      background: rgba(160, 160, 255, 0.2);
+      border-color: #a0a0ff;
+      box-shadow: 0 0 0 1px rgba(160, 160, 255, 0.3);
+    }
+
+    #file-list li.folder { border-left: 4px solid #a0a0ff; }
+    #file-list li.file { border-left: 4px solid #66fcf1; }
+
+    .item-info {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 12px;
+    }
+
+    .item-icon { 
+      font-size: 20px; 
+      width: 24px; 
+      text-align: center; 
+      flex-shrink: 0;
+    }
+
+    .item-details { 
+      flex: 1; 
+      min-width: 0;
+    }
+
+    .item-name { 
+      font-size: 14px; 
+      font-weight: 500; 
+      white-space: nowrap; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      margin-bottom: 4px;
+      color: inherit;
+    }
+
+    .item-meta { 
+      display: flex; 
+      gap: 12px; 
+      font-size: 11px; 
+      color: #a0a0ff; 
+    }
+
+    #context-menu {
+      position: fixed;
+      background: linear-gradient(145deg, #1a1a2e, #16213e);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 8px 0;
+      z-index: 1000;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: none;
+      min-width: 150px;
+    }
+
+    .context-item {
+      padding: 10px 16px;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s ease;
+    }
+
+    .context-item:hover {
+      background: rgba(160, 160, 255, 0.1);
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: linear-gradient(145deg, #1a1a2e, #16213e);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 30px;
+      width: 400px;
+      max-width: 90vw;
+      backdrop-filter: blur(20px);
+    }
+
+    .modal h3 { 
+      margin: 0 0 20px 0; 
+      color: #a0a0ff; 
+      font-size: 18px; 
+    }
+
+    .modal input {
+      width: 100%;
+      padding: 12px;
+      background: rgba(40, 40, 70, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .modal input:focus {
+      outline: none;
+      border-color: #a0a0ff;
+      box-shadow: 0 0 0 2px rgba(160, 160, 255, 0.2);
+    }
+
+    .modal-buttons { 
+      display: flex; 
+      gap: 12px; 
+      justify-content: flex-end; 
+    }
+
+    .modal button { 
+      padding: 10px 20px; 
+      min-width: 80px; 
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <div class="sidebar-section">
+      <h2>Quick Access</h2>
+      <ul id="quick-access"></ul>
+    </div>
+    <div class="sidebar-section">
+      <h2>Recent</h2>
+      <ul id="recent-locations"></ul>
+    </div>
+  </div>
+  
+  <div id="main">
+    <div id="header">
+      <div id="navigation">
+        <button id="back-btn" class="nav-btn" title="Back" disabled>⬅️</button>
+        <button id="forward-btn" class="nav-btn" title="Forward" disabled>➡️</button>
+        <button id="home-btn" class="nav-btn" title="Downloads">📥</button>
+      </div>
+      <div>
+        <h1 id="app-title">Comet</h1>
+        <div id="current-path">Loading...</div>
+      </div>
+      <div id="actions">
+        <button id="create-folder-btn">📁 New Folder</button>
+        <button id="create-file-btn">📄 New File</button>
+        <button id="delete-selected-btn" disabled>🗑️ Delete Selected</button>
+        <button id="refresh-btn">🔄 Refresh</button>
+      </div>
+    </div>
+    <ul id="file-list"></ul>
+  </div>
+  <div id="context-menu">
+    <div class="context-item" id="ctx-open">Open</div>
+    <div class="context-item" id="ctx-rename">Rename</div>
+    <div class="context-item" id="ctx-delete">Delete</div>
+    <div class="context-item" id="ctx-select-all">Select All</div>
+  </div>
+  <div id="folder-modal" class="modal">
+    <div class="modal-content">
+      <h3>Create New Folder</h3>
+      <input type="text" id="folder-name" placeholder="Folder name..." />
+      <div class="modal-buttons">
+        <button id="cancel-folder">Cancel</button>
+        <button id="confirm-folder">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="file-modal" class="modal">
+    <div class="modal-content">
+      <h3>Create New File</h3>
+      <input type="text" id="file-name" placeholder="File name (e.g., test.txt, test.py)..." />
+      <div class="modal-buttons">
+        <button id="cancel-file">Cancel</button>
+        <button id="confirm-file">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rename-modal" class="modal">
+    <div class="modal-content">
+      <h3>Rename Item</h3>
+      <input type="text" id="rename-input" placeholder="New name..." />
+      <div class="modal-buttons">
+        <button id="cancel-rename">Cancel</button>
+        <button id="confirm-rename">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
